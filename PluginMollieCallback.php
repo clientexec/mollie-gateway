@@ -35,7 +35,10 @@ class PluginMollieCallback extends PluginCallback
             $cPlugin->PaymentRefunded($payAmount, $transaction, $transactionId);
         } elseif ($payment->isPaid() && !$payment->hasChargebacks()) {
             $transaction = "$pluginName payment of $payAmount was accepted. Original Signup Invoice: $invoiceID (OrderID: " . $transactionId . ")";
-            if (!$cPlugin->TransExists($transactionId)) {
+            // The pending transaction stored at checkout uses the same Mollie payment ID,
+            // so TransExists() can't tell whether the payment was already accepted.
+            // PaymentAccepted() handles duplicate webhooks itself.
+            if (!$cPlugin->IsPaid()) {
                 $cPlugin->PaymentAccepted($payAmount, $transaction, $transactionId);
             }
         } elseif ($payment->isOpen() || $payment->isPending()) {
